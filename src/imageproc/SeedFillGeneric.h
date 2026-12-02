@@ -70,6 +70,11 @@ void seedFillSingleLine(SpreadOp spreadOp,
   }
 }
 
+// Both processNeighbor() and the spread loops use this bit, so they must agree on the bit order.
+inline uint32_t inQueueBit(const int x) {
+  return (uint32_t(1) << 31) >> (x & 31);
+}
+
 template <typename T, typename SpreadOp, typename MaskOp>
 inline void processNeighbor(SpreadOp spreadOp,
                             MaskOp maskOp,
@@ -87,7 +92,7 @@ inline void processNeighbor(SpreadOp spreadOp,
     const int x = basePos.x + xDelta;
     const int y = basePos.y + yDelta;
     uint32_t& inQueueWord = inQueueLine[x >> 5];
-    const uint32_t inQueueMask = (uint32_t(1) << 31) >> (x & 31);
+    const uint32_t inQueueMask = inQueueBit(x);
     if (!(inQueueWord & inQueueMask)) {  // If not already in the queue.
       queue.push(Position<T>(neighbor, neighborMask, x, y));
       inQueueWord |= inQueueMask;  // Mark as already in the queue.
@@ -108,11 +113,13 @@ void spread4(SpreadOp spreadOp,
   while (!queue.empty()) {
     const Position<T> pos(queue.front());
     queue.pop();
+    uint32_t* const inQueueLine = inQueueData + inQueueStride * pos.y;
+    // The pixel may change again later, so it must be able to return to the queue.
+    inQueueLine[pos.x >> 5] &= ~inQueueBit(pos.x);
 
     const T thisVal(*pos.seed);
     const HTransition ht(hTransitions[pos.x]);
     const VTransition vt(vTransitions[pos.y]);
-    uint32_t* const inQueueLine = inQueueData + inQueueStride * pos.y;
     T* seed;
     const T* mask;
 
@@ -153,11 +160,13 @@ void spread8(SpreadOp spreadOp,
   while (!queue.empty()) {
     const Position<T> pos(queue.front());
     queue.pop();
+    uint32_t* const inQueueLine = inQueueData + inQueueStride * pos.y;
+    // The pixel may change again later, so it must be able to return to the queue.
+    inQueueLine[pos.x >> 5] &= ~inQueueBit(pos.x);
 
     const T thisVal(*pos.seed);
     const HTransition ht(hTransitions[pos.x]);
     const VTransition vt(vTransitions[pos.y]);
-    uint32_t* const inQueueLine = inQueueData + inQueueStride * pos.y;
     T* seed;
     const T* mask;
 
