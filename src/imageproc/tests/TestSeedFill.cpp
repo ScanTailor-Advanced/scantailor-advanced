@@ -81,6 +81,26 @@ BOOST_AUTO_TEST_CASE(test_regression_4) {
   BOOST_REQUIRE(seedFill(seed, mask, CONN4) == fill);
 }
 
+BOOST_AUTO_TEST_CASE(test_gray4_regression) {
+  // A pixel can get a lower value after it leaves the queue, so the fill must queue it again.
+  static const int seed_data[] = {7, 9, 8, 9, 8, 1, 5, 8, 7, 3, 2, 3, 3, 9, 7, 7, 1, 0, 7, 7, 9, 4, 9, 2, 3};
+  static const int mask_data[] = {0, 2, 3, 1, 5, 9, 0, 6, 9, 9, 6, 2, 7, 5, 0, 0, 9, 3, 5, 9, 2, 2, 2, 4, 1};
+
+  const GrayImage seed(makeGrayImage(seed_data, 5, 5));
+  const GrayImage mask(makeGrayImage(mask_data, 5, 5));
+  BOOST_CHECK(seedFillGray(seed, mask, CONN4) == seedFillGraySlow(seed, mask, CONN4));
+}
+
+BOOST_AUTO_TEST_CASE(test_gray8_regression) {
+  // A pixel can get a lower value after it leaves the queue, so the fill must queue it again.
+  static const int seed_data[] = {8, 2, 0, 7, 6, 7, 5, 9, 1, 2, 8, 5, 9, 2, 5, 6, 2, 4, 4, 3, 9, 4, 3, 8, 8};
+  static const int mask_data[] = {5, 7, 7, 0, 8, 1, 3, 0, 3, 9, 1, 1, 4, 0, 3, 0, 5, 4, 0, 7, 3, 6, 7, 4, 3};
+
+  const GrayImage seed(makeGrayImage(seed_data, 5, 5));
+  const GrayImage mask(makeGrayImage(mask_data, 5, 5));
+  BOOST_CHECK(seedFillGray(seed, mask, CONN8) == seedFillGraySlow(seed, mask, CONN8));
+}
+
 BOOST_AUTO_TEST_CASE(test_gray4_random) {
   for (int i = 0; i < 200; ++i) {
     const GrayImage seed(randomGrayImage(5, 5));

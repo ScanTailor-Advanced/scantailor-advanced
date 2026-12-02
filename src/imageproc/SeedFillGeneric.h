@@ -108,6 +108,8 @@ void spread4(SpreadOp spreadOp,
   while (!queue.empty()) {
     const Position<T> pos(queue.front());
     queue.pop();
+    // The pixel may change again later, so it must be able to return to the queue.
+    inQueueData[inQueueStride * pos.y + (pos.x >> 5)] &= ~((uint32_t(1) << 31) >> (pos.x & 31));
 
     const T thisVal(*pos.seed);
     const HTransition ht(hTransitions[pos.x]);
@@ -153,6 +155,8 @@ void spread8(SpreadOp spreadOp,
   while (!queue.empty()) {
     const Position<T> pos(queue.front());
     queue.pop();
+    // The pixel may change again later, so it must be able to return to the queue.
+    inQueueData[inQueueStride * pos.y + (pos.x >> 5)] &= ~((uint32_t(1) << 31) >> (pos.x & 31));
 
     const T thisVal(*pos.seed);
     const HTransition ht(hTransitions[pos.x]);
