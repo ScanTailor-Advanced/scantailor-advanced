@@ -6,11 +6,16 @@
 #include <Connectivity.h>
 #include <Grayscale.h>
 #include <SeedFill.h>
+#include <SeedFillGeneric.h>
 
 #include <QImage>
 #include <QPoint>
 #include <QSize>
+#include <algorithm>
 #include <boost/test/unit_test.hpp>
+#include <cstdint>
+#include <random>
+#include <vector>
 
 #include "Utils.h"
 
@@ -111,6 +116,39 @@ BOOST_AUTO_TEST_CASE(test_gray8_random) {
       dumpGrayImage(fillOld, "fillOld");
       dumpGrayImage(fillNew, "fillNew");
       break;
+    }
+  }
+}
+
+BOOST_AUTO_TEST_CASE(test_generic_mask_stride) {
+  // The result must not depend on the row padding of the mask buffer.
+  const auto darkest = [](uint8_t a, uint8_t b) { return std::min(a, b); };
+  const auto lightest = [](uint8_t a, uint8_t b) { return std::max(a, b); };
+  const int width = 5;
+  const int height = 5;
+  const int paddedStride = width + 3;
+  std::mt19937 rng(1);
+  for (const Connectivity conn : {CONN4, CONN8}) {
+    for (int i = 0; i < 200; ++i) {
+      std::vector<uint8_t> seed(width * height);
+      std::vector<uint8_t> mask(width * height);
+      std::vector<uint8_t> paddedMask(paddedStride * height, 0);
+      for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+          seed[y * width + x] = static_cast<uint8_t>(rng() % 10);
+          mask[y * width + x] = static_cast<uint8_t>(rng() % 10);
+          paddedMask[y * paddedStride + x] = mask[y * width + x];
+        }
+      }
+      std::vector<uint8_t> fill(seed);
+      std::vector<uint8_t> paddedFill(seed);
+      seedFillGenericInPlace(darkest, lightest, conn, fill.data(), width, QSize(width, height), mask.data(), width);
+      seedFillGenericInPlace(darkest, lightest, conn, paddedFill.data(), width, QSize(width, height), paddedMask.data(),
+                             paddedStride);
+      if (fill != paddedFill) {
+        BOOST_ERROR("padded mask gives a different result at iteration " << i << ", connectivity " << conn);
+        break;
+      }
     }
   }
 }

@@ -203,7 +203,7 @@ void spread8(SpreadOp spreadOp,
 
     // South-Western neighbor.
     seed = pos.seed + (seedStride & vt.southMask) + ht.westDelta;
-    mask = pos.mask + (seedStride & vt.southMask) + ht.westDelta;
+    mask = pos.mask + (maskStride & vt.southMask) + ht.westDelta;
     processNeighbor(spreadOp, maskOp, queue, inQueueLine + (inQueueStride & vt.southMask), thisVal, seed, mask, pos,
                     ht.westDelta, 1 & vt.southMask);
   }
