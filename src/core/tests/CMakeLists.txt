@@ -1,5 +1,6 @@
 set(sources
     main.cpp
+    TestContentBoxFinder.cpp
     TestContentSpanFinder.cpp
     TestDeskewParams.cpp
     TestObliqueFinder.cpp

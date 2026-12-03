@@ -97,10 +97,9 @@ QRectF ContentBoxFinder::findContentBox(const TaskStatus& status,
     dbg->add(bw150, "bw150");
   }
 
-  const double xscale = 150.0 / data.xform().origDpi().horizontal();
-  const double yscale = 150.0 / data.xform().origDpi().vertical();
-  QRectF pageRect150(pageRect.left() * xscale, pageRect.top() * yscale, pageRect.right() * xscale,
-                     pageRect.bottom() * yscale);
+  // Use the inverse of the final mapping of this function, because it includes the DPI change and the rotation.
+  const QTransform to150dpi(data.xform().transform().inverted() * xform150dpi.transform());
+  const QRectF pageRect150(to150dpi.map(pageRect).boundingRect());
   PolygonRasterizer::fillExcept(bw150, BLACK, pageRect150, Qt::WindingFill);
 
   PolygonRasterizer::fillExcept(bw150, BLACK, xform150dpi.resultingPreCropArea(), Qt::WindingFill);
