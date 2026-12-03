@@ -93,3 +93,23 @@ if (Qt6_FOUND AND WIN32)
 endif()
 
 translation_sources(${target_name} ${gui_only_sources} ${gui_only_ui_files})
+
+if (BUILD_CLI)
+  # scantailor-cli: headless batch processing, without the GUI sources.
+  add_executable(scantailor-cli main-cli.cpp)
+  target_link_libraries(scantailor-cli PRIVATE core ${EXTRA_LIBS})
+  target_include_directories(
+      scantailor-cli
+      PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
+      "$<TARGET_PROPERTY:TIFF::TIFF,INTERFACE_INCLUDE_DIRECTORIES>")
+  install(TARGETS scantailor-cli RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+  if (BUILD_TESTS)
+    add_test(NAME cli_smoke
+             COMMAND "${CMAKE_COMMAND}" "-DCLI=$<TARGET_FILE:scantailor-cli>"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli_smoke"
+                     "-DPAGE=${CMAKE_CURRENT_SOURCE_DIR}/cli_smoke_page.png" -P "${CMAKE_SOURCE_DIR}/cmake/CliSmokeTest.cmake")
+    # A plugin that does not exist: the CLI runs on a QCoreApplication and must not load one.
+    set_tests_properties(cli_smoke PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=no-such-plugin)
+  endif()
+endif()
