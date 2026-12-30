@@ -6,6 +6,7 @@
 #include <GrayImage.h>
 #include <Scale.h>
 
+#include <QColorSpace>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDebug>
@@ -644,7 +645,10 @@ QImage ThumbnailPixmapCache::Impl::makeThumbnail(const QImage& image, const QSiz
     // This will be faster than QImage::scale().
     return scaleToGray(GrayImage(image), toSize);
   }
-  return image.scaled(toSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+  QImage thumbnail(image.scaled(toSize, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+  // A photo's colour profile can be padded past its own length, and libpng then writes no file.
+  thumbnail.setColorSpace(QColorSpace());
+  return thumbnail;
 }
 
 void ThumbnailPixmapCache::Impl::queuedToInProgress(const LoadQueue::iterator& lqIt) {
